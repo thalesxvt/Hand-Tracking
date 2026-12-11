@@ -155,12 +155,15 @@ class Point:
 class HandSmoother:
     """Tira o tremor dos 21 pontos com o filtro One Euro: suaviza muito com a
     mão parada ou lenta e quase nada quando ela se mexe rápido (sem atraso).
-    Cada mão é casada com a do quadro anterior pela posição do pulso."""
+    Cada mão é casada com a do quadro anterior pela posição do pulso. Se o
+    MediaPipe perde uma mão por poucos quadros (mão de lado, dedos cobertos),
+    ela fica parada na última posição em vez de piscar."""
 
     MIN_CUTOFF = 0.7   # Hz: menor = mais firme parado (tremor -82% nos testes)
     BETA = 0.05        # quanto a suavização afrouxa com a velocidade
     D_CUTOFF = 1.0     # Hz: suavização da própria velocidade
     MATCH = 0.25       # distância máxima do pulso (fração da largura) para casar
+    HOLD = 6           # quadros (~0,2 s) que uma mão perdida continua na tela
 
     def __init__(self):
         self.tracks = []  # cada uma: dict(x=pontos suavizados em px, dx=velocidade)
@@ -172,14 +175,16 @@ class HandSmoother:
     def update(self, hands, w, h, dt):
         dt = max(dt, 1e-3)
         scale = np.array([w, h, w], np.float32)
-        free, tracks, out = list(self.tracks), [], []
+        free, tracks, out, new = list(self.tracks), [], [], False
         for lm in hands:
             raw = np.array([(p.x, p.y, p.z) for p in lm], np.float32) * scale
             wrist = lambda t: np.linalg.norm(t["x"][0, :2] - raw[0, :2])
             tr = min(free, key=wrist, default=None)
             if tr is None or wrist(tr) > self.MATCH * w:
-                tr = {"x": raw, "dx": np.zeros_like(raw)}  # mão nova: começa sem filtrar
+                tr = {"x": raw, "dx": np.zeros_like(raw), "lost": 0}  # mão nova: começa sem filtrar
+                new = True
             else:
+                tr["lost"] = 0
                 free = [t for t in free if t is not tr]  # por identidade (dicts com arrays)
                 a_d = self._alpha(self.D_CUTOFF, dt)
                 tr["dx"] = a_d * (raw - tr["x"]) / dt + (1 - a_d) * tr["dx"]
@@ -188,5 +193,13 @@ class HandSmoother:
                 tr["x"] = a * raw + (1 - a) * tr["x"]
             tracks.append(tr)
             out.append([Point(*map(float, p)) for p in tr["x"] / scale])
-        self.tracks = tracks  # mãos que sumiram são esquecidas
+        # Mãos perdidas ficam paradas por HOLD quadros. Se apareceu uma mão
+        # nova longe, a perdida provavelmente é ela: some na hora (sem fantasma).
+        for tr in free:
+            tr["lost"] += 1
+            if not new and tr["lost"] <= self.HOLD and len(tracks) < 2:
+                tr["dx"][:] = 0
+                tracks.append(tr)
+                out.append([Point(*map(float, p)) for p in tr["x"] / scale])
+        self.tracks = tracks
         return out

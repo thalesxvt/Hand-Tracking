@@ -53,8 +53,8 @@ def main(windowed=False):
     options = vision.HandLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(MODEL_PATH)),
         running_mode=vision.RunningMode.VIDEO, num_hands=2,
-        min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.4,
-        min_tracking_confidence=0.4)
+        min_hand_detection_confidence=0.35, min_hand_presence_confidence=0.3,
+        min_tracking_confidence=0.3)  # tolerante: mão de lado e dedos cobertos
 
     display = Display(windowed)
     exposure, slider = Exposure(cap), Slider()
@@ -113,7 +113,7 @@ def main(windowed=False):
             right = left = None
             if portal.active and len(hands) == 2:
                 left, right = sorted_hands(hands)
-            elif portal.active and len(hands) == 1:
+            elif portal.active and len(hands) == 1 and result.handedness:  # vazio se a mão está segurada
                 if result.handedness[0][0].category_name == "Right":
                     right = hands[0]
                 else:
