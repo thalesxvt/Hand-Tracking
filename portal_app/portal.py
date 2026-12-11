@@ -7,8 +7,10 @@ from .gestures import is_open
 
 TIPS = (4, 8, 12, 16, 20)  # pontas: polegar, indicador, médio, anelar, mindinho
 # Índices nas 10 pontas das duas mãos (0-4 mão da esquerda na tela, 5-9 da direita)
-POLY_TOP = [0, 1, 2, 7, 6, 5]      # portal de cima: polegar → médio
-POLY_BOTTOM = [2, 3, 4, 9, 8, 7]   # portal de baixo: médio → mindinho
+QUAD_IDX = [0, 1, 5, 6]            # modo 4 pontas: polegares e indicadores
+POLY_TOP = [0, 1, 2, 7, 6, 5]      # modo 5 dedos, portal de cima: polegar → médio
+POLY_BOTTOM = [2, 3, 4, 9, 8, 7]   # modo 5 dedos, portal de baixo: médio → mindinho
+CYCLES = ([0, 1, 2, 3], [0, 1, 3, 2], [0, 2, 1, 3])  # formas de ligar 4 pontos
 
 
 def hand_tips(lm, w, h):
@@ -21,29 +23,41 @@ def sorted_hands(hands):
     return sorted(hands, key=lambda lm: lm[0].x)
 
 
+def best_cycle(pts):
+    """Ordem de ligação que forma um quadrilátero sem cruzar. É fixada ao abrir
+    o portal: se depois a mão virar, as bordas cruzam (X)."""
+    def area(p):
+        x, y = p[:, 0], p[:, 1]
+        return abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))) / 2
+    return max(CYCLES, key=lambda c: area(pts[c]))
+
+
 def area_ok(pts, w, h):
     """As pontas formam uma área mínima? (aceita retângulos bem pequenos)"""
     hull = cv2.convexHull(pts.astype(np.float32))
     return cv2.contourArea(hull) >= (0.03 * min(w, h)) ** 2
 
 
-def opening(hands, w, h):
+def opening(hands, mode, w, h):
     """Pontas e gestos de abrir no quadro atual: (tips_two, tips_one, gesto com
-    duas mãos, gesto com uma). Abre com as duas mãos abertas ou com uma mão
-    aberta sozinha."""
+    duas mãos, gesto com uma). Modo 4: basta as duas mãos na tela; modo 5:
+    duas mãos abertas; qualquer modo: uma mão aberta sozinha."""
     tips_one = [hand_tips(lm, w, h) for lm in hands]
     tips_two = gesture_two = gesture_one = None
     if len(hands) == 2:
         tips_two = np.concatenate([hand_tips(lm, w, h) for lm in sorted_hands(hands)])
-        gesture_two = all(is_open(lm, w, h) for lm in hands) and area_ok(tips_two, w, h)
+        if mode == 4:
+            gesture_two = area_ok(tips_two[QUAD_IDX], w, h)
+        else:
+            gesture_two = all(is_open(lm, w, h) for lm in hands) and area_ok(tips_two, w, h)
     elif len(hands) == 1:
         gesture_one = is_open(hands[0], w, h) and area_ok(tips_one[0], w, h)
     return tips_two, tips_one, bool(gesture_two), bool(gesture_one)
 
 
 class Portal:
-    """- "two": duas mãos (10 pontas): dois portais (polegar→médio e
-      médio→mindinho).
+    """- "two": duas mãos (10 pontas). Modo 4: quadrilátero entre polegares e
+      indicadores; modo 5: dois portais (polegar→médio e médio→mindinho).
     - "one": uma mão aberta (5 pontas).
     Depois de aberto, só precisa das mãos visíveis para continuar."""
 
@@ -51,14 +65,14 @@ class Portal:
     GRACE = 3     # quadros sem as mãos antes de fechar (~0,1 s)
 
     def __init__(self):
-        self.kind = self.pts = self.pending = None
+        self.kind = self.pts = self.order = self.pending = None
         self.hits = self.misses = 0
         self.active = False
         self.open = 0.0     # 0 = fechado, 1 = totalmente aberto
 
     def _start(self, kind):
         self.active, self.kind = True, kind
-        self.pts = None
+        self.pts = self.order = None
         self.hits = self.misses = 0
 
     def update(self, tips_two, tips_one, gesture_two, gesture_one, w, h, dt):
@@ -94,22 +108,27 @@ class Portal:
             self.active = self.misses <= self.GRACE
         self.open = float(np.clip(self.open + dt * (5 if self.active else -12), 0, 1))  # fecha em ~0,08 s
         if self.open == 0 and not self.active:
-            self.pts = self.kind = None
+            self.pts = self.order = self.kind = None
 
     def close(self):
         """Fecha o portal (com animação), ex.: quando o joinha desliga."""
         self.active, self.hits = False, 0
 
-    def polygons(self, w, h):
+    def polygons(self, w, h, mode):
         """Lista de (polígono em pixels, filtro: 0 = atual, 1 = seguinte), já com
-        a animação de abertura."""
+        a animação de abertura. Se as mãos virarem, as bordas cruzam (X)."""
         if self.open <= 0 or self.pts is None:
             return []
         pts = self.pts * np.array([w, h], dtype=np.float32)
         if self.kind == "one":
             polys = [(pts, 0)]
-        else:
+        elif mode == 5:
             polys = [(pts[POLY_TOP], 0), (pts[POLY_BOTTOM], 1)]
+        else:
+            quad = pts[QUAD_IDX]
+            if self.order is None:
+                self.order = best_cycle(quad)
+            polys = [(quad[self.order], 0)]
         e = 1 - (1 - self.open) ** 3  # ease-out
         c = pts.mean(axis=0)
         return [(c + (p - c) * e, slot) for p, slot in polys]
