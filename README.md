@@ -1,13 +1,13 @@
 # Hand Tracking
 
-Rastreamento de mãos em tempo real pela webcam, com **portais controlados por gestos**: você forma um retângulo com os dedos e a imagem dentro dele ganha um filtro (térmico, glitch, cartoon, desenho a lápis e outros).
+Rastreamento de mãos em tempo real pela webcam, com **portais controlados por gestos**: você abre as mãos e a imagem entre os dedos ganha um filtro (térmico, glitch, cartoon, desenho a lápis e outros).
 
 Feito em Python com [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) e [OpenCV](https://opencv.org/).
 
 ## Recursos
 
 - Rastreamento de até duas mãos, com suavização para o esqueleto não tremer
-- Portais que seguem a ponta dos dedos, em dois modos (4 pontas ou 5 dedos)
+- Portais que seguem a ponta dos dedos
 - 11 filtros: duotone, térmico, desenho, pixelado, glitch, negativo, canal vermelho, bordas, desfoque, cartoon e onda arco-íris
 - Ajuste de luminosidade da câmera com um gesto de pinça
 - Foto com contagem regressiva e gravação de vídeo com áudio do microfone
@@ -43,10 +43,8 @@ python hand_tracking.py --janela  # em janela redimensionável
 | Gesto | O que faz |
 |---|---|
 | 👍 Joinha (segurar) | Liga ou desliga os portais. O app começa com eles desligados. |
-| "L" com polegar e indicador nas duas mãos | Abre um portal entre as pontas dos polegares e indicadores (modo 4 pontas) |
-| Duas mãos abertas | Abre dois portais, cada um com um filtro (modo 5 dedos) |
+| Duas mãos abertas | Abre dois portais (polegar → médio e médio → mindinho), cada um com um filtro |
 | Uma mão aberta | Abre um portal entre as 5 pontas dos dedos |
-| Dois punhos fechados | Alterna entre o modo 4 pontas e o modo 5 dedos |
 | Dobrar o mindinho direito | Próximo filtro |
 | Dobrar o mindinho esquerdo | Filtro anterior |
 | Encostar o polegar no mindinho | Passa os filtros rápido |

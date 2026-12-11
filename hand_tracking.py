@@ -2,12 +2,9 @@
 
 O joinha (punho com o polegar para cima) liga/desliga o reconhecimento do
 portal. Começa desligado. Com ele ligado:
-- Modo 4 pontas (padrão): "L" com indicador e polegar nas duas mãos abre um
-  portal cujos vértices seguem as pontas dos polegares e indicadores.
-- Modo 5 dedos: as duas mãos abertas abrem dois portais (polegar→médio e
-  médio→mindinho), cada um com um filtro.
+- As duas mãos abertas abrem dois portais (polegar→médio e médio→mindinho),
+  cada um com um filtro.
 - Uma mão aberta sozinha abre um portal entre as 5 pontas dela.
-Dois punhos fechados alternam entre o modo 4 pontas e o 5 dedos.
 
 Trocar o filtro (com o portal aberto): dobrar o mindinho direito avança, o
 esquerdo volta; encostar o polegar no mindinho passa os filtros rápido.
@@ -34,7 +31,7 @@ from portal_app.camera import Exposure, Slider
 from portal_app.capture import Recorder, Snapshot
 from portal_app.config import ERROR_LOG, MODEL_PATH
 from portal_app.filters import FILTERS
-from portal_app.gestures import HandSmoother, HoldToggle, PinkyTrigger, Shuffle, is_fist, is_thumbs_up
+from portal_app.gestures import HandSmoother, HoldToggle, PinkyTrigger, Shuffle, is_thumbs_up
 from portal_app.portal import Portal, apply_filter, draw_edges, opening, sorted_hands
 from portal_app.ui import Display, draw_hand
 
@@ -59,10 +56,10 @@ def main(windowed=False):
     display = Display(windowed)
     exposure, slider = Exposure(cap), Slider()
     portal, smoother, shuffle = Portal(), HandSmoother(), Shuffle()
-    portal_toggle, mode_toggle = HoldToggle(), HoldToggle()  # joinha / dois punhos
+    portal_toggle = HoldToggle()  # joinha
     pinky_right, pinky_left = PinkyTrigger(), PinkyTrigger()
     snapshot, recorder = Snapshot(), Recorder()
-    mode, filter_idx, dragging = 4, 0, False  # modo 4 pontas ou 5 dedos
+    filter_idx, dragging = 0, False
     start = prev = time.monotonic()
     last_ts, read_fails = -1, 0
 
@@ -93,17 +90,13 @@ def main(windowed=False):
                 exposure.commit()
             dragging = pos is not None
 
-            # Joinha liga/desliga o portal; dois punhos (sem joinha) trocam o modo
+            # Joinha liga/desliga o portal
             if portal_toggle.update(not dragging and any(is_thumbs_up(lm, fw, fh) for lm in hands)) \
                     and not portal_toggle.on:
                 portal.close()
-            fists = len(hands) == 2 and all(is_fist(lm, fw, fh) and not is_thumbs_up(lm, fw, fh) for lm in hands)
-            if mode_toggle.update(fists and not dragging):
-                mode = 5 if mode == 4 else 4
-                portal.order = None
 
             if portal_toggle.on:
-                portal.update(*opening(hands, mode, fw, fh), fw, fh, now - prev)
+                portal.update(*opening(hands, fw, fh), fw, fh, now - prev)
             else:
                 portal.update(None, [], False, False, fw, fh, now - prev)
 
@@ -123,7 +116,7 @@ def main(windowed=False):
             filter_idx = (filter_idx + step) % len(FILTERS)
 
             # Filtros (com 2 portais, cada um calcula sobre a imagem original)
-            polys = portal.polygons(fw, fh, mode)
+            polys = portal.polygons(fw, fh)
             src = frame.copy() if len(polys) > 1 else None
             for poly, slot in polys:
                 apply_filter(frame, poly, FILTERS[(filter_idx + slot) % len(FILTERS)], src)

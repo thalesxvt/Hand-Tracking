@@ -24,16 +24,6 @@ def _extended(lm, tip, pip, w, h, ratio=1.15):
     return _dist(lm, tip, 0, w, h) > _dist(lm, pip, 0, w, h) * ratio
 
 
-def is_L(lm, w, h):
-    """Indicador esticado + polegar aberto, com ângulo tolerante (20°-160°)."""
-    palm = _palm(lm, w, h)
-    if palm < 1 or not _extended(lm, 8, 6, w, h, 1.1) or _dist(lm, 4, 5, w, h) < 0.45 * palm:
-        return False
-    vt, vi = _p3(lm, 4, w, h) - _p3(lm, 2, w, h), _p3(lm, 8, w, h) - _p3(lm, 5, w, h)
-    cos = np.dot(vt, vi) / max(np.linalg.norm(vt) * np.linalg.norm(vi), 1e-6)
-    return 20 <= np.degrees(np.arccos(np.clip(cos, -1, 1))) <= 160
-
-
 def is_open(lm, w, h):
     """Mão aberta: os 4 dedos esticados e o polegar afastado do indicador."""
     palm = _palm(lm, w, h)
