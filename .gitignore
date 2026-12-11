@@ -1,0 +1,102 @@
+# ===== Pastas do projeto =====
+Retrolens/
+retrolens/
+capturas/
+
+# ===== Python: bytecode e cache =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ===== Build e distribuição =====
+build/
+dist/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.spec
+
+# ===== Ambientes virtuais =====
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+.pdm-python
+.pdm-build/
+__pypackages__/
+
+# ===== Variáveis de ambiente e segredos =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+credentials.json
+
+# ===== Testes, cobertura e checagem de tipos =====
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+cython_debug/
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== Logs e temporários =====
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# ===== Mídias geradas (fotos e gravações) =====
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wav
+
+# ===== Editores e IDEs =====
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.claude/
+
+# ===== Sistema operacional =====
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
