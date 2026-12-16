@@ -12,9 +12,6 @@ Dois punhos fechados alternam entre o modo 4 pontas e o 5 dedos.
 Trocar o filtro (com o portal aberto): dobrar o mindinho direito avança, o
 esquerdo volta; encostar o polegar no mindinho passa os filtros rápido.
 
-Luminosidade: pinça (polegar + indicador) na barra do canto direito, arrastando
-para cima (mais claro) ou para baixo (mais escuro).
-
 Uso:
   python hand_tracking.py           abre em tela cheia
   python hand_tracking.py --janela  abre em janela (redimensionável)
@@ -30,7 +27,6 @@ import cv2
 import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions, vision
 
-from portal_app.camera import Exposure, Slider
 from portal_app.capture import Recorder, Snapshot
 from portal_app.config import ERROR_LOG, MODEL_PATH
 from portal_app.filters import FILTERS
@@ -57,12 +53,11 @@ def main(windowed=False):
         min_tracking_confidence=0.3)  # tolerante: mão de lado e dedos cobertos
 
     display = Display(windowed)
-    exposure, slider = Exposure(cap), Slider()
     portal, smoother, shuffle = Portal(), HandSmoother(), Shuffle()
     portal_toggle, mode_toggle = HoldToggle(), HoldToggle()  # joinha / dois punhos
     pinky_right, pinky_left = PinkyTrigger(), PinkyTrigger()
     snapshot, recorder = Snapshot(), Recorder()
-    mode, filter_idx, dragging = 4, 0, False  # modo 4 pontas ou 5 dedos
+    mode, filter_idx = 4, 0  # modo 4 pontas ou 5 dedos
     start = prev = time.monotonic()
     last_ts, read_fails = -1, 0
 
@@ -77,7 +72,7 @@ def main(windowed=False):
                 cv2.waitKey(30)
                 continue
             read_fails = 0
-            frame = exposure.apply(cv2.flip(frame, 1))  # espelho + luminosidade
+            frame = cv2.flip(frame, 1)  # espelho
             fh, fw = frame.shape[:2]
             now = time.monotonic()
             last_ts = max(last_ts + 1, int((now - start) * 1000))  # o MediaPipe exige tempo crescente
@@ -85,20 +80,12 @@ def main(windowed=False):
             result = landmarker.detect_for_video(image, last_ts)
             hands = smoother.update(result.hand_landmarks, fw, fh, now - prev)  # sem tremor
 
-            # Barra de luz: a pinça arrasta; ao soltar, ajusta a exposição da câmera
-            pos = slider.update(hands, fw, fh)
-            if pos is not None:
-                exposure.set_pos(exposure.pos * 0.5 + pos * 0.5)  # suaviza o arraste
-            elif dragging:
-                exposure.commit()
-            dragging = pos is not None
-
             # Joinha liga/desliga o portal; dois punhos (sem joinha) trocam o modo
-            if portal_toggle.update(not dragging and any(is_thumbs_up(lm, fw, fh) for lm in hands)) \
+            if portal_toggle.update(any(is_thumbs_up(lm, fw, fh) for lm in hands)) \
                     and not portal_toggle.on:
                 portal.close()
             fists = len(hands) == 2 and all(is_fist(lm, fw, fh) and not is_thumbs_up(lm, fw, fh) for lm in hands)
-            if mode_toggle.update(fists and not dragging):
+            if mode_toggle.update(fists):
                 mode = 5 if mode == 4 else 4
                 portal.order = None
 
@@ -132,7 +119,6 @@ def main(windowed=False):
             draw_edges(view, polys, fw, fh)
             for lm in hands:
                 draw_hand(view, lm)
-            slider.draw(view, exposure.pos)
             if recorder.on:
                 recorder.write(now, view)  # grava sem os indicadores e sem o flash
             snapshot.update(view, now)     # a foto também sai sem eles

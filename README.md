@@ -9,7 +9,6 @@ Feito em Python com [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/v
 - Rastreamento de até duas mãos, com suavização para o esqueleto não tremer
 - Portais que seguem a ponta dos dedos, em dois modos (4 pontas ou 5 dedos)
 - 11 filtros: duotone, térmico, desenho, pixelado, glitch, negativo, canal vermelho, bordas, desfoque, cartoon e onda arco-íris
-- Ajuste de luminosidade da câmera com um gesto de pinça
 - Foto com contagem regressiva e gravação de vídeo com áudio do microfone
 
 ## Requisitos
@@ -50,7 +49,6 @@ python hand_tracking.py --janela  # em janela redimensionável
 | Dobrar o mindinho direito | Próximo filtro |
 | Dobrar o mindinho esquerdo | Filtro anterior |
 | Encostar o polegar no mindinho | Passa os filtros rápido |
-| Pinça na barra do canto direito | Arrasta para cima (mais claro) ou para baixo (mais escuro) |
 
 ### Teclas
 
@@ -73,7 +71,6 @@ portal_app/
   gestures.py           reconhecimento de gestos e suavização das mãos
   portal.py             formação e desenho dos portais
   filters.py            filtros aplicados dentro do portal
-  camera.py             exposição da câmera e barra de luminosidade
   capture.py            foto e gravação com áudio
   ui.py                 janela, tela cheia e desenho do esqueleto
 ```
