@@ -72,6 +72,8 @@ def main(windowed=False):
                 cv2.waitKey(30)
                 continue
             read_fails = 0
+            if last_ts < 0:  # o MSMF no Windows só aplica exposição automática após o primeiro quadro
+                cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1)
             frame = cv2.flip(frame, 1)  # espelho
             fh, fw = frame.shape[:2]
             now = time.monotonic()
